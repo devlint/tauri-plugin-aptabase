@@ -17,7 +17,16 @@ tokio = "1.43.0"
 futures = "0.3.31"
 serde = "1.0.217"
 serde_json = "1.0.138"
-reqwest = { version = "0.12.12", features = ["json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+# `reqwest`'s `rustls-no-provider` feature (used above) does not auto-install
+# a process-wide rustls crypto provider, so the app must install one before
+# any TLS connection is made. Depend on `rustls` directly with the `ring`
+# feature (pure Rust, no native/C compilation, unlike the `aws-lc-rs`
+# default) and install it defensively in dispatcher.rs -- mirrors exactly
+# what tauri-plugin-updater 2.10.1 does for the same reason (see its
+# src/updater.rs), so both plugins share one process-wide provider instead
+# of racing to install two different ones.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 time = { version = "0.3.37", features = ["formatting"] }
 os_info = "3.9.2"
 rand = "0.9.0"

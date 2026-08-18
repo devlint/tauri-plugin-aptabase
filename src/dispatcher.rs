@@ -24,6 +24,17 @@ pub(crate) struct EventDispatcher {
 
 impl EventDispatcher {
     pub fn new(config: &Config, sys: &SystemProperties) -> Self {
+        // `reqwest`'s `rustls-no-provider` feature (see Cargo.toml) needs a
+        // process-wide crypto provider installed before any TLS connection.
+        // Install `ring` defensively if nothing installed it yet -- another
+        // plugin in the same process (e.g. tauri-plugin-updater) may already
+        // have installed one, and `install_default()` is a no-op (returns
+        // Err, safely ignored) in that case. Mirrors tauri-plugin-updater's
+        // own defensive install in src/updater.rs.
+        if rustls::crypto::CryptoProvider::get_default().is_none() {
+            let _ = rustls::crypto::ring::default_provider().install_default();
+        }
+
         let mut headers = HeaderMap::new();
         let app_key_header = HeaderValue::from_str(config.app_key.as_str())
             .expect("failed to define App Key header value");
